@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Grafik zmian Oliwiera</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #000, #111827, #030712);
+    color: white;
+    padding: 24px;
+  }
+  .container {
+    max-width: 1100px;
+    margin: auto;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .card {
+    background: rgba(17,24,39,0.7);
+    border: 1px solid #1f2937;
+    border-radius: 16px;
+    padding: 24px;
+    backdrop-filter: blur(10px);
+    flex: 1;
+    min-width: 320px;
+  }
+  h1 {
+    font-size: 32px;
+    color: #c4b5fd;
+    margin-bottom: 10px;
+  }
+  h2 {
+    color: #d1d5db;
+  }
+  .current {
+    background: rgba(88,28,135,0.4);
+    border: 1px solid #7c3aed;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 20px;
+    margin-bottom: 20px;
+  }
+  .week {
+    padding: 14px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    border: 1px solid #374151;
+    background: rgba(31,41,55,0.4);
+  }
+  .dux {
+    width: 280px;
+  }
+  .dux-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    border: 1px solid #374151;
+  }
+  .work { color: #93c5fd; }
+  .off { color: #9ca3af; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="card" id="main">
+    <h1>Grafik zmian Oliwiera</h1>
+    <div class="current" id="current"></div>
+    <h2>Najbliższe tygodnie</h2>
+    <div id="weeks"></div>
+  </div>
+
+  <div class="card dux">
+    <h2 style="color:#93c5fd;">Dux — grafik</h2>
+    <p style="color:#9ca3af;">16:00–23:00</p>
+    <div id="dux"></div>
+  </div>
+
+</div>
+
+<script>
+const shifts = ["Nocki 🌙","Dwójki 🌤️","Jedynki ☀️"];
+
+function getMonday(d){
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+
+function format(d){
+  return d.toLocaleDateString("pl-PL",{day:"2-digit",month:"2-digit"});
+}
+
+const cycleStart = getMonday(new Date("2026-01-05"));
+const anchorMonday = getMonday(new Date("2026-04-20"));
+const MS = 7*24*60*60*1000;
+
+const todayMonday = getMonday(new Date());
+
+const anchorIndex = Math.floor((anchorMonday - cycleStart)/MS);
+const anchorMod = ((anchorIndex%3)+3)%3;
+const offset = (1 - anchorMod + 3)%3;
+
+let weeksHTML = "";
+let currentShift = "";
+
+for(let i=0;i<6;i++){
+  const start = new Date(todayMonday);
+  start.setDate(todayMonday.getDate()+i*7);
+
+  const end = new Date(start);
+  end.setDate(start.getDate()+6);
+
+  const idx = Math.floor((start-cycleStart)/MS);
+  const shift = shifts[((idx+offset)%3+3)%3];
+
+  if(i===0) currentShift = shift;
+
+  weeksHTML += `
+    <div class="week">
+      <div>
+        <div><b>Tydzień ${i+1}</b></div>
+        <div style="font-size:12px;color:#9ca3af">${format(start)} - ${format(end)}</div>
+      </div>
+      <div style="color:#c4b5fd;font-weight:600">${shift}</div>
+    </div>
+  `;
+}
+
+document.getElementById("weeks").innerHTML = weeksHTML;
+document.getElementById("current").innerHTML = "Aktualnie: <b>"+currentShift+"</b>";
+
+// DUX
+const dux = [
+["Pon","wolne"],
+["Wt","wolne"],
+["Śr","wolne"],
+["Czw","16-23"],
+["Pt","16-23"],
+["Sob","16-23"],
+["Ndz","16-23"]
+];
+
+let duxHTML = "";
+dux.forEach(d=>{
+  const cls = d[1]==="wolne"?"off":"work";
+  duxHTML += `<div class="dux-row"><span>${d[0]}</span><span class="${cls}">${d[1]}</span></div>`;
+});
+
+document.getElementById("dux").innerHTML = duxHTML;
+</script>
+
+</body>
+</html>
